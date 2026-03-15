@@ -1,0 +1,42 @@
+# Example Docker Compose for Cassie (https://github.com/StevenGann/Cassie)
+#
+# 1. Copy to docker-compose.yml (or use: docker compose -f docker-compose.example.yml up)
+# 2. Image defaults to ghcr.io/stevengan/cassie:latest (override with IMAGE=...)
+# 3. Create ./data with config.json, BASE-PERSONALITY.md, CENSORSHIP.md (or use env vars)
+# 4. Create .env with API keys (ANTHROPIC_API_KEY, GEMINI_API_KEY, etc.)
+#
+# Optional: Conduit Chat bridge — set CONDUIT_ENABLED=true and CONDUIT_API_TOKEN
+
+services:
+  cassie:
+    image: ${IMAGE:-ghcr.io/stevengan/cassie:latest}
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NOTES_PATH=/app/data/notes
+      - PERSONA_PATH=/app/data
+      # Ollama (optional; use host or another container)
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_TIMEOUT_SECONDS=${OLLAMA_TIMEOUT_SECONDS:-180}
+      # API keys — set in .env
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      # Conduit Chat (optional)
+      - CONDUIT_ENABLED=${CONDUIT_ENABLED:-false}
+      - CONDUIT_BASE_URL=${CONDUIT_BASE_URL:-http://host.docker.internal:8080}
+      - CONDUIT_API_TOKEN=${CONDUIT_API_TOKEN:-}
+      - CONDUIT_BOT_USERNAME=${CONDUIT_BOT_USERNAME:-cassie}
+      - CONDUIT_CASSIE_BASE_URL=http://localhost:8000
+    volumes:
+      # Persist notes and persona; mount a dir with config.json and persona files
+      - cassie_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  cassie_data:
