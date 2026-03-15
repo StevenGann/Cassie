@@ -8,6 +8,7 @@ WORKDIR /build
 RUN pip install --no-cache-dir build
 
 COPY pyproject.toml ./
+COPY README.md ./
 COPY src/ ./src/
 
 RUN python -m build --wheel
