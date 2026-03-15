@@ -1,5 +1,6 @@
 """Cassie - Child-safe AI companion. FastAPI application entry point."""
 
+import asyncio
 import logging
 import sys
 
