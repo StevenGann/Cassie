@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cassie Config</title>
+  <style>
+    body { font-family: system-ui; max-width: 800px; margin: 2rem auto; padding: 1rem; background: #1a1a1a; color: #e4e4e7; }
+    h1 { font-size: 1.25rem; }
+    pre { background: #27272a; padding: 1rem; overflow-x: auto; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Cassie Config</h1>
+  <p>Current configuration (secrets masked). Fetch from <code>GET /debug/config</code>.</p>
+  <pre id="config">Loading...</pre>
+  <script>
+    fetch('http://localhost:8000/debug/config')
+      .then(r => r.json())
+      .then(d => { document.getElementById('config').textContent = JSON.stringify(d, null, 2); })
+      .catch(e => { document.getElementById('config').textContent = 'Error: ' + e.message; });
+  </script>
+</body>
+</html>

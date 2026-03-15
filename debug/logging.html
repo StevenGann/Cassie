@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cassie Logs</title>
+  <style>
+    body { font-family: system-ui; max-width: 900px; margin: 2rem auto; padding: 1rem; background: #1a1a1a; color: #e4e4e7; }
+    h1 { font-size: 1.25rem; }
+    pre { background: #27272a; padding: 1rem; font-size: 0.875rem; overflow-x: auto; max-height: 70vh; overflow-y: auto; }
+    .controls { margin-bottom: 1rem; }
+    .controls input, .controls button { margin-right: 0.5rem; padding: 0.5rem; background: #27272a; border: 1px solid #3f3f46; color: #e4e4e7; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Cassie Logs</h1>
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search">
+    <input type="text" id="level" placeholder="Level (INFO, DEBUG...)">
+    <button id="refresh">Refresh</button>
+  </div>
+  <pre id="logs">Loading...</pre>
+  <script>
+    function load() {
+      const search = document.getElementById('search').value;
+      const level = document.getElementById('level').value;
+      let url = 'http://localhost:8000/debug/logs?limit=200';
+      if (level) url += '&level=' + encodeURIComponent(level);
+      if (search) url += '&search=' + encodeURIComponent(search);
+      fetch(url)
+        .then(r => r.json())
+        .then(d => {
+          const lines = (d.logs || []).map(l => `[${l.level}] ${l.message}`);
+          document.getElementById('logs').textContent = lines.join('\n') || '(no logs)';
+        })
+        .catch(e => { document.getElementById('logs').textContent = 'Error: ' + e.message; });
+    }
+    document.getElementById('refresh').addEventListener('click', load);
+    load();
+  </script>
+</body>
+</html>

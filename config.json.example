@@ -1,0 +1,29 @@
+{
+  "log_level": "INFO",
+  "notes_path": "./data/notes",
+  "persona_path": "./data",
+  "ollama_base_url": "http://localhost:11434",
+  "ollama_model": "llama3.2",
+  "ollama_timeout_seconds": 180,
+  "anthropic_api_key": null,
+  "claude_model": "claude-sonnet-4-6",
+  "gemini_api_key": null,
+  "gemini_model": "gemini-2.0-flash",
+  "model_routing_enabled": true,
+  "model_routing_skip_simple": true,
+  "model_priority": [
+    {"provider": "ollama", "instance": 0, "model": "llama3.2"},
+    {"provider": "gemini", "instance": 0, "model": "gemini-2.0-flash"},
+    {"provider": "anthropic", "instance": 0, "model": "claude-sonnet-4-6"}
+  ],
+  "ai_providers": {
+    "ollama": [{"url": "http://localhost:11434", "models": ["llama3.2"]}],
+    "anthropic": [{"api_key_env": "ANTHROPIC_API_KEY", "models": ["claude-sonnet-4-6"]}],
+    "gemini": [{"api_key_env": "GEMINI_API_KEY", "models": ["gemini-2.0-flash"]}]
+  },
+  "censorship_enabled": true,
+  "censorship_model": "auto",
+  "observations_enabled": true,
+  "mcp_servers": [],
+  "users": []
+}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cassie Chat Debug</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 1rem;
+      background: #1a1a1a;
+      color: #e4e4e7;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 1rem 0; }
+    p { color: #a1a1aa; margin: 0 0 1rem 0; }
+    code { background: #27272a; padding: 0.2em 0.4em; border-radius: 4px; }
+    .layout {
+      display: flex;
+      gap: 1rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      align-items: flex-start;
+    }
+    .main { flex: 0 0 380px; }
+    .sidebar {
+      flex: 1;
+      min-width: 0;
+      max-width: 560px;
+    }
+    .config {
+      background: #27272a;
+      padding: 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      border: 1px solid #3f3f46;
+    }
+    .config label { display: block; margin-bottom: 0.25rem; font-weight: 500; }
+    .config input[type="text"] {
+      width: 100%;
+      padding: 0.5rem;
+      margin-bottom: 0.75rem;
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      color: #e4e4e7;
+    }
+    .config input[type="checkbox"] { margin-right: 0.5rem; }
+    .config input::placeholder { color: #71717a; }
+    .messages {
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 1rem;
+      background: #18181b;
+    }
+    .msg { margin-bottom: 0.75rem; }
+    .msg.user { color: #7dd3fc; }
+    .msg.assistant { color: #86efac; }
+    .msg .role { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; }
+    .msg .content { white-space: pre-wrap; word-break: break-word; }
+    .msg.error { color: #f87171; }
+    .input-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    .input-row input[type="text"] {
+      flex: 1;
+      padding: 0.5rem;
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      color: #e4e4e7;
+    }
+    .input-row button {
+      padding: 0.5rem 1rem;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .input-row button:hover { background: #2563eb; }
+    .input-row button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .sidebar {
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 0.75rem 1rem;
+      background: #3f3f46;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .sidebar.empty .sidebar-header { color: #71717a; }
+    .sidebar-body {
+      padding: 1rem;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .stage {
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid #3f3f46;
+    }
+    .stage:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .stage h3 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #a1a1aa;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 0.5rem 0;
+    }
+    .stage pre, .stage .content {
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #18181b;
+      padding: 0.75rem;
+      border-radius: 4px;
+      border: 1px solid #3f3f46;
+      margin: 0;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .stage .meta { font-size: 0.75rem; color: #71717a; margin-bottom: 0.25rem; }
+    .notes-list { font-size: 0.8rem; color: #a1a1aa; }
+  </style>
+</head>
+<body>
+  <h1>Cassie Chat Debug</h1>
+  <p>Static interface for testing Cassie's chat API. Enable "Debug panel" and send a message to see the full prompt and pipeline stages. Serve via HTTP (e.g. <code>python -m http.server 8080</code>) to avoid CORS.</p>
+  <div class="layout">
+    <div class="main">
+      <div class="config">
+        <label>API base URL</label>
+        <input type="text" id="baseUrl" value="http://localhost:8000" placeholder="http://localhost:8000">
+        <label>User ID</label>
+        <input type="text" id="userId" value="sam" placeholder="sam">
+        <label><input type="checkbox" id="debugMode" checked> Debug panel (shows prompt + pipeline)</label>
+      </div>
+      <div class="chat">
+        <div class="messages" id="messages"></div>
+        <div class="input-row">
+          <input type="text" id="message" placeholder="Type a message...">
+          <button id="send">Send</button>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header" id="sidebarHeader">Pipeline — send a message with Debug panel on</div>
+      <div class="sidebar-body" id="sidebarBody"></div>
+    </div>
+  </div>
+  <script>
+    const baseUrlEl = document.getElementById('baseUrl');
+    const userIdEl = document.getElementById('userId');
+    const messageEl = document.getElementById('message');
+    const sendBtn = document.getElementById('send');
+    const messagesEl = document.getElementById('messages');
+    const debugModeEl = document.getElementById('debugMode');
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarHeaderEl = document.getElementById('sidebarHeader');
+    const sidebarBodyEl = document.getElementById('sidebarBody');
+
+    function addMsg(role, content, isError = false) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role + (isError ? ' error' : '');
+      div.innerHTML = '<div class="role">' + (isError ? 'Error' : role) + '</div><div class="content">' + escapeHtml(content) + '</div>';
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function renderStage(title, content, meta) {
+      const div = document.createElement('div');
+      div.className = 'stage';
+      let html = '<h3>' + escapeHtml(title) + '</h3>';
+      if (meta) html += '<div class="meta">' + escapeHtml(meta) + '</div>';
+      html += '<pre class="content">' + escapeHtml(content || '(empty)') + '</pre>';
+      div.innerHTML = html;
+      return div;
+    }
+
+    function renderDebugPanel(data) {
+      sidebarEl.classList.remove('empty');
+      sidebarHeaderEl.textContent = 'Pipeline — ' + (data.provider || 'unknown');
+      sidebarBodyEl.innerHTML = '';
+
+      sidebarBodyEl.appendChild(renderStage('System prompt', data.system_prompt));
+      sidebarBodyEl.appendChild(renderStage('1. Raw response', data.raw_response));
+      sidebarBodyEl.appendChild(renderStage('2. After bleed strip', data.after_bleed_strip));
+      const obsDiv = renderStage('3. After observations', data.after_observations);
+      if (data.cassie_notes && data.cassie_notes.length) {
+        obsDiv.innerHTML += '<div class="notes-list" style="margin-top:0.5rem;"><strong>CASSIE_NOTE:</strong> ' + escapeHtml(data.cassie_notes.join('; ')) + '</div>';
+      }
+      if (data.user_notes && data.user_notes.length) {
+        obsDiv.innerHTML += '<div class="notes-list"><strong>USER_NOTE:</strong> ' + escapeHtml(data.user_notes.join('; ')) + '</div>';
+      }
+      sidebarBodyEl.appendChild(obsDiv);
+      sidebarBodyEl.appendChild(renderStage('4. After skills', data.after_skills));
+      sidebarBodyEl.appendChild(renderStage('5. After censorship (final)', data.after_censorship));
+    }
+
+    function clearDebugPanel() {
+      if (!debugModeEl.checked) {
+        sidebarEl.classList.add('empty');
+        sidebarHeaderEl.textContent = 'Pipeline — send a message with Debug panel on';
+        sidebarBodyEl.innerHTML = '';
+      }
+    }
+
+    async function send() {
+      const baseUrl = baseUrlEl.value.replace(/\/$/, '');
+      const userId = userIdEl.value.trim();
+      const message = messageEl.value.trim();
+      if (!message || !userId) return;
+
+      addMsg('user', message);
+      messageEl.value = '';
+      sendBtn.disabled = true;
+      if (debugModeEl.checked) clearDebugPanel();
+
+      const useDebug = debugModeEl.checked;
+      const endpoint = useDebug
+        ? `${baseUrl}/debug/users/${encodeURIComponent(userId)}/chat`
+        : `${baseUrl}/users/${encodeURIComponent(userId)}/chat`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          addMsg('assistant', (data.detail || res.statusText || 'Request failed'), true);
+        } else {
+          addMsg('assistant', data.response || '');
+          if (useDebug && data.system_prompt !== undefined) {
+            renderDebugPanel(data);
+          }
+        }
+      } catch (e) {
+        addMsg('assistant', 'Network error: ' + e.message, true);
+      }
+      sendBtn.disabled = false;
+    }
+
+    sendBtn.addEventListener('click', send);
+    messageEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    debugModeEl.addEventListener('change', () => { if (!debugModeEl.checked) clearDebugPanel(); });
+  </script>
+</body>
+</html>
